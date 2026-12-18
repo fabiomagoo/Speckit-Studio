@@ -33,7 +33,7 @@ class SpecPromptService(private val project: Project) {
         if (settings.selectedAgent == SupportedAgent.CUSTOM) {
             val tokens = settings.customAgentCommand
                 .trim()
-                .split(Regex("\s+"))
+                .split(Regex("\\s+"))
                 .filter { it.isNotEmpty() }
                 .map { it.replace("{prompt}", prompt) }
             val exe = tokens.firstOrNull() ?: error("Comando customizado vazio")
@@ -57,8 +57,8 @@ class SpecPromptService(private val project: Project) {
             existingWidget.sendCommandToExecute(command)
         } else {
             val workingDir = project.guessProjectDir()?.path
-            val widget = manager.createLocalShellWidget(workingDir, "SpecKit Studio")
-            widget.executeCommand(command)
+            val widget = manager.createShellWidget(workingDir, "SpecKit Studio", true, true)
+            widget.sendCommandToExecute(command)
         }
     }
 

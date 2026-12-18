@@ -6,11 +6,12 @@ import com.intellij.ui.dsl.builder.bindItem
 import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.bindText
 import com.intellij.ui.dsl.builder.panel
-import com.intellij.ui.dsl.builder.selectedValueIs
+import com.intellij.ui.layout.and
+import com.intellij.ui.layout.selectedValueIs
 import javax.swing.JComboBox
 import javax.swing.JComponent
 
-class SpecKitStudioConfigurable(private val project: Project) : SearchableConfigurable {
+class SpecKitStudioConfigurable(project: Project) : SearchableConfigurable {
 
     private val settings = SpecKitStudioSettingsState.getInstance(project).state
     private val panel = panel {
@@ -27,7 +28,7 @@ class SpecKitStudioConfigurable(private val project: Project) : SearchableConfig
             }
         }
 
-        group("Execução e Agente de IA") {
+        group("Execução E Agente De IA") {
             lateinit var modeCombo: JComboBox<ExecutionMode>
             lateinit var agentCombo: JComboBox<SupportedAgent>
 
