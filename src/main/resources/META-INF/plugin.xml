@@ -1,0 +1,45 @@
+<idea-plugin>
+    <id>com.fabiomagoo.speckitstudio</id>
+    <name>SpecKit Studio</name>
+    <vendor>fabiomagoo</vendor>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>org.jetbrains.plugins.terminal</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow
+            id="SpecKit Studio"
+            anchor="right"
+            factoryClass="com.fabiomagoo.speckitstudio.ui.SpecKitToolWindowFactory"/>
+
+        <projectConfigurable
+            parentId="tools"
+            instance="com.fabiomagoo.speckitstudio.settings.SpecKitStudioConfigurable"
+            id="com.fabiomagoo.speckitstudio.settings"
+            displayName="SpecKit Studio"/>
+
+        <notificationGroup
+            id="SpecKit Studio Notifications"
+            displayType="BALLOON"/>
+    </extensions>
+
+    <actions>
+        <group id="com.fabiomagoo.speckitstudio.ToolbarActions" text="SpecKit Studio">
+            <action id="com.fabiomagoo.speckitstudio.Init"
+                    class="com.fabiomagoo.speckitstudio.actions.InitSpecKitAction"/>
+            <separator/>
+            <action id="com.fabiomagoo.speckitstudio.Constitution"
+                    class="com.fabiomagoo.speckitstudio.actions.ConstitutionAction"/>
+            <action id="com.fabiomagoo.speckitstudio.Specify"
+                    class="com.fabiomagoo.speckitstudio.actions.SpecifyAction"/>
+            <action id="com.fabiomagoo.speckitstudio.Clarify"
+                    class="com.fabiomagoo.speckitstudio.actions.ClarifyAction"/>
+            <action id="com.fabiomagoo.speckitstudio.Plan"
+                    class="com.fabiomagoo.speckitstudio.actions.PlanAction"/>
+            <action id="com.fabiomagoo.speckitstudio.Tasks"
+                    class="com.fabiomagoo.speckitstudio.actions.TasksAction"/>
+            <action id="com.fabiomagoo.speckitstudio.Implement"
+                    class="com.fabiomagoo.speckitstudio.actions.ImplementAction"/>
+        </group>
+    </actions>
+</idea-plugin>
