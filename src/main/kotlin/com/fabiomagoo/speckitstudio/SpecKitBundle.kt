@@ -9,7 +9,7 @@ import java.util.Locale
 import java.util.ResourceBundle
 
 @NonNls
-private const val BUNDLE = "messages.SpecKitBundle"
+private const val BUNDLE = "messages.SpecKitBun"
 
 object SpecKitBundle : DynamicBundle(BUNDLE) {
     @Nls

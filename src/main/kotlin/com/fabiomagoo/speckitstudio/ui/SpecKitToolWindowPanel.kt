@@ -5,26 +5,18 @@ import com.fabiomagoo.speckitstudio.actions.*
 import com.fabiomagoo.speckitstudio.model.SpecArtifact
 import com.fabiomagoo.speckitstudio.model.SpecFeature
 import com.fabiomagoo.speckitstudio.services.SpecDiscoveryService
-import com.fabiomagoo.speckitstudio.services.SpecifyCliService
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.DefaultActionGroup
-import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.fileEditor.FileEditorManager
-import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.SimpleToolWindowPanel
 import com.intellij.ui.ColoredTreeCellRenderer
 import com.intellij.ui.SimpleTextAttributes
-import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.treeStructure.Tree
-import com.intellij.util.ui.JBUI
-import java.awt.BorderLayout
 import java.awt.CardLayout
-import java.awt.FlowLayout
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
-import javax.swing.JButton
 import javax.swing.JPanel
 import javax.swing.JTree
 import javax.swing.tree.DefaultMutableTreeNode
@@ -76,7 +68,7 @@ class SpecKitToolWindowPanel(private val project: Project) : SimpleToolWindowPan
                     }
                     is SpecArtifact -> {
                         append(userObject.file.name, SimpleTextAttributes.REGULAR_ATTRIBUTES)
-                        append(" ? ${userObject.type.label}", SimpleTextAttributes.GRAYED_ATTRIBUTES)
+                        append(" — ${userObject.type.label}", SimpleTextAttributes.GRAYED_ATTRIBUTES)
                     }
                     else -> append(userObject.toString())
                 }
@@ -93,53 +85,15 @@ class SpecKitToolWindowPanel(private val project: Project) : SimpleToolWindowPan
         })
 
         contentCards.add(JBScrollPane(tree), CARD_TREE)
-        contentCards.add(createNotInitializedPanel(), CARD_EMPTY)
+        contentCards.add(SpecKitSetupPanel(project) { refresh() }, CARD_EMPTY)
         setContent(contentCards)
 
         refresh()
     }
 
-    private fun createNotInitializedPanel(): JPanel {
-        val panel = JPanel(BorderLayout(0, JBUI.scale(12))).apply {
-            border = JBUI.Borders.empty(16)
-        }
-
-        val infoLabel = JBLabel(SpecKitBundle.message("toolwindow.empty.instructions")).apply {
-            verticalAlignment = JBLabel.TOP
-        }
-
-        val initButton = JButton(SpecKitBundle.message("toolwindow.empty.button.init")).apply {
-            addActionListener {
-                SpecifyCliService.getInstance(project).runCommand(listOf("init")) { exitCode, _ ->
-                    if (exitCode == 0) {
-                        ApplicationManager.getApplication().invokeLater { refresh() }
-                    }
-                }
-            }
-        }
-
-        val settingsButton = JButton(SpecKitBundle.message("notification.action.openSettings")).apply {
-            addActionListener {
-                ShowSettingsUtil.getInstance()
-                    .showSettingsDialog(project, "com.fabiomagoo.speckitstudio.settings")
-            }
-        }
-
-        val buttonsPanel = JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(8), 0)).apply {
-            add(initButton)
-            add(settingsButton)
-        }
-
-        panel.add(JBScrollPane(infoLabel), BorderLayout.CENTER)
-        panel.add(buttonsPanel, BorderLayout.SOUTH)
-        return panel
-    }
-
     fun refresh() {
         val discoveryService = SpecDiscoveryService.getInstance(project)
-        val initialized = discoveryService.isSpecKitInitialized()
-
-        if (!initialized) {
+        if (!discoveryService.isSpecKitInitialized()) {
             cardLayout.show(contentCards, CARD_EMPTY)
             return
         }

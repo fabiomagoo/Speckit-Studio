@@ -2,6 +2,7 @@ package com.fabiomagoo.speckitstudio.services
 
 import com.fabiomagoo.speckitstudio.SpecKitBundle
 import com.fabiomagoo.speckitstudio.settings.SpecKitStudioSettingsState
+import com.fabiomagoo.speckitstudio.setup.SpecifySetupService
 import com.intellij.execution.configurations.GeneralCommandLine
 import com.intellij.execution.process.OSProcessHandler
 import com.intellij.execution.process.ProcessEvent
@@ -32,6 +33,7 @@ class SpecifyCliService(private val project: Project) {
 
     fun runCommand(
         args: List<String>,
+        onOutput: (String) -> Unit = {},
         onFinished: (exitCode: Int, output: String) -> Unit = { _, _ -> }
     ) {
         val commandLine = buildCommandLine(args)
@@ -43,6 +45,7 @@ class SpecifyCliService(private val project: Project) {
                 override fun onTextAvailable(event: ProcessEvent, outputType: Key<*>) {
                     if (outputType == ProcessOutputTypes.STDOUT || outputType == ProcessOutputTypes.STDERR) {
                         outputBuffer.append(event.text)
+                        onOutput(event.text)
                     }
                 }
 
@@ -59,7 +62,12 @@ class SpecifyCliService(private val project: Project) {
                         )
                     } else {
                         notify(
-                            SpecKitBundle.message("cli.command.failed", commandLine.commandLineString, event.exitCode, output.take(300)),
+                            SpecKitBundle.message(
+                                "cli.command.failed",
+                                commandLine.commandLineString,
+                                event.exitCode,
+                                output.take(300)
+                            ),
                             NotificationType.ERROR
                         )
                     }
@@ -74,7 +82,12 @@ class SpecifyCliService(private val project: Project) {
             } else {
                 SpecKitBundle.message("cli.command.error", commandLine.commandLineString, e.message.orEmpty())
             }
-            notify(message, NotificationType.ERROR, offerOpenSettings = notFound)
+            notify(
+                message,
+                NotificationType.ERROR,
+                offerOpenSettings = notFound,
+                offerAutoInstall = notFound
+            )
             onFinished(-1, e.message.orEmpty())
         } catch (e: Exception) {
             notify(
@@ -89,13 +102,26 @@ class SpecifyCliService(private val project: Project) {
         val msg = e.message.orEmpty()
         return msg.contains("error=2", ignoreCase = true) ||
                 msg.contains("No such file or directory", ignoreCase = true) ||
-                msg.contains("n„o pode encontrar o arquivo", ignoreCase = true)
+                msg.contains("n√£o pode encontrar o arquivo", ignoreCase = true)
     }
 
-    private fun notify(message: String, type: NotificationType, offerOpenSettings: Boolean = false) {
+    private fun notify(
+        message: String,
+        type: NotificationType,
+        offerOpenSettings: Boolean = false,
+        offerAutoInstall: Boolean = false
+    ) {
         val notification = NotificationGroupManager.getInstance()
             .getNotificationGroup("SpecKit Studio Notifications")
             .createNotification(SpecKitBundle.message("notification.title"), message, type)
+
+        if (offerAutoInstall) {
+            notification.addAction(
+                NotificationAction.createSimpleExpiring(SpecKitBundle.message("notification.action.installCli")) {
+                    SpecifySetupService.getInstance(project).runGuidedSetup()
+                }
+            )
+        }
 
         if (offerOpenSettings) {
             notification.addAction(
