@@ -13,55 +13,41 @@ import com.intellij.openapi.vfs.VirtualFile
 @Service(Service.Level.PROJECT)
 class SpecDiscoveryService(private val project: Project) {
 
-    fun discoverFeatures(): List<SpecFeature> {
-        val projectDir = project.guessProjectDir() ?: return emptyList()
-        val settings = SpecKitStudioSettingsState.getInstance(project).state
-        val specsRoot = projectDir.findFileByRelativePath(settings.specsRootFolder) ?: return emptyList()
-
-        if (!specsRoot.isDirectory) return emptyList()
-
-        val features = mutableListOf<SpecFeature>()
-
-        val rootArtifacts = collectMarkdownArtifacts(specsRoot)
-        if (rootArtifacts.isNotEmpty()) {
-            features.add(
-                SpecFeature(
-                    name = "Projeto (Raiz)",
-                    folder = specsRoot,
-                    artifacts = rootArtifacts
-                )
-            )
-        }
-
-        specsRoot.children
-            .filter { it.isDirectory && !it.name.startsWith(".") }
-            .sortedBy { it.name }
-            .forEach { featureDir ->
-                val artifacts = collectMarkdownArtifacts(featureDir)
-                if (artifacts.isNotEmpty()) {
-                    features.add(
-                        SpecFeature(
-                            name = featureDir.name,
-                            folder = featureDir,
-                            artifacts = artifacts
-                        )
-                    )
-                }
-            }
-
-        return features
+    fun isSpecKitInitialized(): Boolean {
+        val baseDir = project.guessProjectDir() ?: return false
+        val specifyDir = baseDir.findChild(".specify")
+        return specifyDir != null && specifyDir.isDirectory
     }
 
-    private fun collectMarkdownArtifacts(dir: VirtualFile): List<SpecArtifact> {
-        return dir.children
-            .filter { !it.isDirectory && it.extension.equals("md", ignoreCase = true) }
+    fun discoverFeatures(): List<SpecFeature> {
+        val baseDir = project.guessProjectDir() ?: return emptyList()
+        val settings = SpecKitStudioSettingsState.getInstance(project).state
+        val specsRoot = baseDir.findFileByRelativePath(settings.specsRootFolder) ?: return emptyList()
+        if (!specsRoot.isDirectory) return emptyList()
+
+        return specsRoot.children
+            .filter { it.isDirectory }
+            .sortedBy { it.name }
+            .map { featureDir ->
+                val artifacts = collectArtifacts(featureDir)
+                SpecFeature(
+                    name = featureDir.name,
+                    folder = featureDir,
+                    artifacts = artifacts
+                )
+            }
+    }
+
+    private fun collectArtifacts(featureDir: VirtualFile): List<SpecArtifact> {
+        return featureDir.children
+            .filter { !it.isDirectory && it.name.endsWith(".md", ignoreCase = true) }
+            .sortedBy { it.name }
             .map { file ->
                 SpecArtifact(
                     type = SpecArtifactType.fromFileName(file.name),
                     file = file
                 )
             }
-            .sortedBy { it.type.ordinal }
     }
 
     companion object {

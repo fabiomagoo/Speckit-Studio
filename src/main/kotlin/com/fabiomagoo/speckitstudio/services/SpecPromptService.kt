@@ -1,24 +1,28 @@
 package com.fabiomagoo.speckitstudio.services
 
+import com.fabiomagoo.speckitstudio.SpecKitBundle
 import com.fabiomagoo.speckitstudio.settings.ExecutionMode
 import com.fabiomagoo.speckitstudio.settings.SpecKitStudioSettingsState
 import com.fabiomagoo.speckitstudio.settings.SupportedAgent
 import com.intellij.execution.configurations.GeneralCommandLine
 import com.intellij.execution.process.OSProcessHandler
-import com.intellij.execution.process.ProcessAdapter
 import com.intellij.execution.process.ProcessEvent
+import com.intellij.execution.process.ProcessListener
 import com.intellij.execution.process.ProcessOutputTypes
+import com.intellij.notification.NotificationAction
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.ide.CopyPasteManager
+import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.util.Key
 import com.intellij.openapi.vfs.VfsUtil
 import org.jetbrains.plugins.terminal.TerminalToolWindowManager
 import java.awt.datatransfer.StringSelection
+import java.io.IOException
 
 @Service(Service.Level.PROJECT)
 class SpecPromptService(private val project: Project) {
@@ -33,10 +37,10 @@ class SpecPromptService(private val project: Project) {
         if (settings.selectedAgent == SupportedAgent.CUSTOM) {
             val tokens = settings.customAgentCommand
                 .trim()
-                .split(Regex("\\s+"))
+                .split(Regex("""\s+"""))
                 .filter { it.isNotEmpty() }
                 .map { it.replace("{prompt}", prompt) }
-            val exe = tokens.firstOrNull() ?: error("Comando customizado vazio")
+            val exe = tokens.firstOrNull() ?: error(SpecKitBundle.message("agent.command.empty"))
             val args = tokens.drop(1)
             return GeneralCommandLine(exe).withParameters(args).withWorkDirectory(workDir)
         }
@@ -72,7 +76,7 @@ class SpecPromptService(private val project: Project) {
 
         try {
             val handler = OSProcessHandler(commandLine)
-            handler.addProcessListener(object : ProcessAdapter() {
+            handler.addProcessListener(object : ProcessListener {
                 override fun onTextAvailable(event: ProcessEvent, outputType: Key<*>) {
                     if (outputType == ProcessOutputTypes.STDOUT || outputType == ProcessOutputTypes.STDERR) {
                         buffer.append(event.text)
@@ -87,17 +91,29 @@ class SpecPromptService(private val project: Project) {
                     }
                     val type = if (event.exitCode == 0) NotificationType.INFORMATION else NotificationType.ERROR
                     val message = if (event.exitCode == 0) {
-                        "Agente finalizado com sucesso (${formatPrompt(phase)})."
+                        SpecKitBundle.message("agent.finished.success", formatPrompt(phase))
                     } else {
-                        "Agente encerrou com código ${event.exitCode}: ${buffer.toString().take(200)}"
+                        SpecKitBundle.message("agent.finished.failed", event.exitCode, buffer.toString().take(200))
                     }
                     notify(message, type)
                     onFinished(event.exitCode)
                 }
             })
             handler.startNotify()
+        } catch (e: IOException) {
+            val notFound = isExecutableNotFound(e)
+            val message = if (notFound) {
+                SpecKitBundle.message("cli.executable.notFound", commandLine.exePath)
+            } else {
+                SpecKitBundle.message("agent.error", commandLine.commandLineString, e.message.orEmpty())
+            }
+            notify(message, NotificationType.ERROR, offerOpenSettings = notFound)
+            onFinished(-1)
         } catch (e: Exception) {
-            notify("Erro ao executar '${commandLine.commandLineString}': ${e.message}", NotificationType.ERROR)
+            notify(
+                SpecKitBundle.message("agent.error", commandLine.commandLineString, e.message.orEmpty()),
+                NotificationType.ERROR
+            )
             onFinished(-1)
         }
     }
@@ -114,11 +130,27 @@ class SpecPromptService(private val project: Project) {
         }
     }
 
-    private fun notify(message: String, type: NotificationType) {
-        NotificationGroupManager.getInstance()
+    private fun isExecutableNotFound(e: IOException): Boolean {
+        val msg = e.message.orEmpty()
+        return msg.contains("error=2", ignoreCase = true) ||
+                msg.contains("No such file or directory", ignoreCase = true) ||
+                msg.contains("não pode encontrar o arquivo", ignoreCase = true)
+    }
+
+    private fun notify(message: String, type: NotificationType, offerOpenSettings: Boolean = false) {
+        val notification = NotificationGroupManager.getInstance()
             .getNotificationGroup("SpecKit Studio Notifications")
-            .createNotification("SpecKit Studio", message, type)
-            .notify(project)
+            .createNotification(SpecKitBundle.message("notification.title"), message, type)
+
+        if (offerOpenSettings) {
+            notification.addAction(
+                NotificationAction.createSimpleExpiring(SpecKitBundle.message("notification.action.openSettings")) {
+                    ShowSettingsUtil.getInstance()
+                        .showSettingsDialog(project, "com.fabiomagoo.speckitstudio.settings")
+                }
+            )
+        }
+        notification.notify(project)
     }
 
     companion object {

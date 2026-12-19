@@ -1,5 +1,6 @@
 package com.fabiomagoo.speckitstudio.settings
 
+import com.fabiomagoo.speckitstudio.SpecKitBundle
 import com.intellij.openapi.options.SearchableConfigurable
 import com.intellij.openapi.project.Project
 import com.intellij.ui.dsl.builder.bindItem
@@ -11,28 +12,28 @@ import com.intellij.ui.layout.selectedValueIs
 import javax.swing.JComboBox
 import javax.swing.JComponent
 
-class SpecKitStudioConfigurable(project: Project) : SearchableConfigurable {
+class SpecKitStudioConfigurable(private val project: Project) : SearchableConfigurable {
 
     private val settings = SpecKitStudioSettingsState.getInstance(project).state
     private val panel = panel {
-        group("Geral") {
-            row("Caminho do executável specify:") {
+        group(SpecKitBundle.message("settings.group.general")) {
+            row(SpecKitBundle.message("settings.label.specifyPath")) {
                 textField().bindText(settings::specifyExecutablePath)
             }
-            row("Pasta raiz das specs:") {
+            row(SpecKitBundle.message("settings.label.specsRoot")) {
                 textField().bindText(settings::specsRootFolder)
             }
             row {
-                checkBox("Atualizar árvore automaticamente ao alterar arquivos")
+                checkBox(SpecKitBundle.message("settings.checkbox.autoRefresh"))
                     .bindSelected(settings::autoRefresh)
             }
         }
 
-        group("Execução E Agente De IA") {
+        group(SpecKitBundle.message("settings.group.execution")) {
             lateinit var modeCombo: JComboBox<ExecutionMode>
             lateinit var agentCombo: JComboBox<SupportedAgent>
 
-            row("Modo de execução:") {
+            row(SpecKitBundle.message("settings.label.executionMode")) {
                 modeCombo = comboBox(ExecutionMode.entries)
                     .bindItem(
                         getter = { settings.executionMode },
@@ -41,7 +42,7 @@ class SpecKitStudioConfigurable(project: Project) : SearchableConfigurable {
                     .component
             }
 
-            row("Agente CLI:") {
+            row(SpecKitBundle.message("settings.label.cliAgent")) {
                 agentCombo = comboBox(SupportedAgent.entries)
                     .bindItem(
                         getter = { settings.selectedAgent },
@@ -50,10 +51,10 @@ class SpecKitStudioConfigurable(project: Project) : SearchableConfigurable {
                     .component
             }.enabledIf(modeCombo.selectedValueIs(ExecutionMode.CLI_AGENT))
 
-            row("Comando customizado:") {
+            row(SpecKitBundle.message("settings.label.customCommand")) {
                 textField()
                     .bindText(settings::customAgentCommand)
-                    .comment("Use {prompt} onde o comando /speckit.<fase> deve ser inserido")
+                    .comment(SpecKitBundle.message("settings.comment.customCommand"))
             }.enabledIf(
                 modeCombo.selectedValueIs(ExecutionMode.CLI_AGENT)
                     .and(agentCombo.selectedValueIs(SupportedAgent.CUSTOM))
@@ -62,7 +63,7 @@ class SpecKitStudioConfigurable(project: Project) : SearchableConfigurable {
     }
 
     override fun getId(): String = "com.fabiomagoo.speckitstudio.settings"
-    override fun getDisplayName(): String = "SpecKit Studio"
+    override fun getDisplayName(): String = SpecKitBundle.message("settings.displayName")
     override fun createComponent(): JComponent = panel
     override fun isModified(): Boolean = panel.isModified()
     override fun apply() { panel.apply() }

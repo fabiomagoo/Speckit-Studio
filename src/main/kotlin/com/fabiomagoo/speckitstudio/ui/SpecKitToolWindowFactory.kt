@@ -18,7 +18,7 @@ class SpecKitToolWindowFactory : ToolWindowFactory, DumbAware {
         project.messageBus.connect(content).subscribe(
             VirtualFileManager.VFS_CHANGES,
             SpecKitFileChangeListener(project) {
-                panel.refreshTree()
+                panel.refresh()
             }
         )
     }
